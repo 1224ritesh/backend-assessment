@@ -1,0 +1,321 @@
+{
+    "info": {
+        "name": "API",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:3001/graphql"
+        },
+        {
+            "key": "accessToken",
+            "value": ""
+        },
+        {
+            "key": "refreshToken",
+            "value": ""
+        },
+        {
+            "key": "restaurantId",
+            "value": ""
+        },
+        {
+            "key": "menuItemId",
+            "value": ""
+        },
+        {
+            "key": "cartItemId",
+            "value": ""
+        },
+        {
+            "key": "paymentMethodId",
+            "value": ""
+        },
+        {
+            "key": "orderId",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "Auth - Login",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "const body = pm.response.json();",
+                            "const payload = body?.data?.login;",
+                            "if (payload?.accessToken) pm.collectionVariables.set('accessToken', payload.accessToken);",
+                            "if (payload?.refreshToken) pm.collectionVariables.set('refreshToken', payload.refreshToken);"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"mutation Login($input: LoginInput!) { login(input: $input) { accessToken refreshToken user { id email name role country } } }\",\n  \"variables\": {\n    \"input\": {\n      \"email\": \"thanos@example.com\",\n      \"password\": \"password123\"\n    }\n  }\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "Auth - Refresh Token",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"mutation RefreshToken($input: RefreshTokenInput!) { refreshToken(input: $input) { accessToken refreshToken user { id email name role country } } }\",\n  \"variables\": {\n    \"input\": {\n      \"refreshToken\": \"{{refreshToken}}\"\n    }\n  }\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "Auth - Me",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{accessToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"query Me { me { id email name role country createdAt } }\",\n  \"variables\": {}\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "Restaurants",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{accessToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"query Restaurants { restaurants { id name country createdAt } }\",\n  \"variables\": {}\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "Menu Items By Restaurant",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{accessToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"query MenuItems($restaurantId: ID!) { menuItems(restaurantId: $restaurantId) { id name description price restaurantId } }\",\n  \"variables\": {\n    \"restaurantId\": \"{{restaurantId}}\"\n  }\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "My Cart",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{accessToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"query MyCart { myCart { id userId country total items { id menuItemId menuItemName menuItemPrice quantity } } }\",\n  \"variables\": {}\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "Add To Cart",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{accessToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"mutation AddToCart($input: AddToCartInput!) { addToCart(input: $input) { id userId country total items { id menuItemId menuItemName menuItemPrice quantity } } }\",\n  \"variables\": {\n    \"input\": {\n      \"menuItemId\": \"{{menuItemId}}\",\n      \"quantity\": 2\n    }\n  }\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "Update Cart Item",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{accessToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"mutation UpdateCartItem($input: UpdateCartItemInput!) { updateCartItem(input: $input) { id userId country total items { id menuItemId menuItemName menuItemPrice quantity } } }\",\n  \"variables\": {\n    \"input\": {\n      \"cartItemId\": \"{{cartItemId}}\",\n      \"quantity\": 3\n    }\n  }\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "My Payment Methods",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{accessToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"query MyPaymentMethods { myPaymentMethods { id userId type last4 } }\",\n  \"variables\": {}\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "Place Order",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{accessToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"mutation PlaceOrder($input: PlaceOrderInput!) { placeOrder(input: $input) { id userId status totalAmount paymentMethodId country createdAt items { id menuItemId menuItemName quantity price } user { id email name role country } } }\",\n  \"variables\": {\n    \"input\": {\n      \"paymentMethodId\": \"{{paymentMethodId}}\"\n    }\n  }\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "Orders",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{accessToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"query Orders { orders { id userId status totalAmount paymentMethodId country createdAt user { id email name role country } items { id menuItemId menuItemName quantity price } } }\",\n  \"variables\": {}\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "Cancel Order",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{accessToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"mutation CancelOrder($orderId: ID!) { cancelOrder(orderId: $orderId) { id status totalAmount paymentMethodId country createdAt userId } }\",\n  \"variables\": {\n    \"orderId\": \"{{orderId}}\"\n  }\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        },
+        {
+            "name": "Auth - Logout",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{accessToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"query\": \"mutation Logout { logout }\",\n  \"variables\": {}\n}"
+                },
+                "url": "{{baseUrl}}"
+            }
+        }
+    ]
+}
