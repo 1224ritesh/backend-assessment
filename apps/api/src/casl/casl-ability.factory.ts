@@ -56,6 +56,9 @@ export class CaslAbilityFactory {
       }
       can('read', 'PaymentMethod', { userId: user.id });
       can('manage', 'Cart', { userId: user.id });
+      if (user.country) {
+        can('manage', 'Cart', { user: { is: { country: user.country as Country } } });
+      }
     } else {
       // Member — can read restaurants in their country
       if (user.country) {
@@ -69,6 +72,9 @@ export class CaslAbilityFactory {
       can('read', 'Order', { userId: user.id });
       // Own payment methods
       can('read', 'PaymentMethod', { userId: user.id });
+      if (user.country) {
+        can('manage', 'Cart', { user: { is: { country: user.country as Country } } });
+      }
     }
 
     return build();

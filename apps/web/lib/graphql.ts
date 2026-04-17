@@ -189,3 +189,22 @@ export const DELETE_PAYMENT_METHOD_MUTATION = gql`
     deletePaymentMethod(id: $id)
   }
 `;
+
+export const SHARED_CARTS_QUERY = gql`
+  query SharedCarts {
+    sharedCarts {
+      id
+      userId
+      userName
+      country
+      items {
+        id
+        menuItemId
+        menuItemName
+        menuItemPrice
+        quantity
+      }
+      total
+    }
+  }
+`;

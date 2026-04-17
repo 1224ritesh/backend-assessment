@@ -19,6 +19,9 @@ export class CartItemModel {
 
   @Field(() => Int)
   quantity!: number;
+
+  @Field({ nullable: true })
+  userName?: string;
 }
 
 @ObjectType()
@@ -37,4 +40,7 @@ export class CartModel {
 
   @Field(() => Country, { nullable: true })
   country!: Country | null;
+
+  @Field({ nullable: true })
+  userName?: string;
 }

@@ -1,9 +1,21 @@
 import { Injectable, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { Cart, CartItem, MenuItem, Restaurant } from '../generated/prisma/client.js';
+import { Cart, CartItem, Country, MenuItem, Restaurant, Role } from '../generated/prisma/client.js';
 
 type CartWithItems = Cart & {
   items: (CartItem & { menuItem: MenuItem & { restaurant: Restaurant } })[];
+};
+
+type CartWithItemsAndUser = CartWithItems & {
+  user: {
+    name: string;
+  };
+};
+
+type CartActor = {
+  id: string;
+  role: string;
+  country?: string | null;
 };
 
 @Injectable()
@@ -64,14 +76,32 @@ export class CartsService {
     return this.getOrCreateCart(userId);
   }
 
-  async updateItem(userId: string, cartItemId: string, quantity: number) {
+  async updateItem(actor: CartActor, cartItemId: string, quantity: number) {
     const cartItem = await this.prisma.cartItem.findUnique({
       where: { id: cartItemId },
-      include: { cart: true },
+      include: {
+        cart: true,
+        menuItem: {
+          include: {
+            restaurant: true,
+          },
+        },
+      },
     });
 
-    if (!cartItem || cartItem.cart.userId !== userId) {
-      throw new ForbiddenException("Cannot modify another user's cart");
+    if (!cartItem) {
+      throw new BadRequestException('Cart item not found');
+    }
+
+    const canModifyOwn = cartItem.cart.userId === actor.id;
+    const canModifyAsAdmin = actor.role === Role.ADMIN;
+    const canModifySharedByCountry =
+      (actor.role === Role.MANAGER || actor.role === Role.MEMBER) &&
+      !!actor.country &&
+      cartItem.menuItem.restaurant.country === actor.country;
+
+    if (!canModifyOwn && !canModifyAsAdmin && !canModifySharedByCountry) {
+      throw new ForbiddenException('Cannot modify this cart item');
     }
 
     if (quantity === 0) {
@@ -83,7 +113,7 @@ export class CartsService {
       });
     }
 
-    return this.getOrCreateCart(userId);
+    return this.getCartById(cartItem.cartId);
   }
 
   async clearCart(userId: string) {
@@ -102,6 +132,19 @@ export class CartsService {
     });
   }
 
+  private async getCartById(cartId: string) {
+    const cart = await this.prisma.cart.findUnique({
+      where: { id: cartId },
+      include: { items: { include: { menuItem: { include: { restaurant: true } } } } },
+    });
+
+    if (!cart) {
+      throw new BadRequestException('Cart not found');
+    }
+
+    return this.mapCart(cart);
+  }
+
   private mapCart(cart: CartWithItems) {
     const items = cart.items.map((item) => ({
       id: item.id,
@@ -116,5 +159,40 @@ export class CartsService {
     const country = cart.items[0]?.menuItem.restaurant.country ?? null;
 
     return { id: cart.id, userId: cart.userId, items, total, country };
+  }
+
+  async getSharedCarts(userId: string, role: string, country?: string | null) {
+    if (role === Role.ADMIN) {
+      const carts = await this.prisma.cart.findMany({
+        where: { userId: { not: userId } },
+        include: {
+          items: { include: { menuItem: { include: { restaurant: true } } } },
+          user: true,
+        },
+      });
+      return carts.map((cart) => this.mapCartWithUser(cart));
+    }
+
+    if ((role === Role.MANAGER || role === Role.MEMBER) && country) {
+      const carts = await this.prisma.cart.findMany({
+        where: {
+          userId: { not: userId },
+          //prettier-ignore
+          items: { some: { menuItem: { restaurant: { country: country as Country} } } },
+        },
+        include: {
+          items: { include: { menuItem: { include: { restaurant: true } } } },
+          user: true,
+        },
+      });
+      return carts.map((cart) => this.mapCartWithUser(cart));
+    }
+
+    return [];
+  }
+
+  private mapCartWithUser(cart: CartWithItemsAndUser) {
+    const mapped = this.mapCart(cart);
+    return { ...mapped, userName: cart.user.name };
   }
 }

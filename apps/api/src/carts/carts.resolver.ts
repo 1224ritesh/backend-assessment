@@ -25,15 +25,21 @@ export class CartsResolver {
   @Mutation(() => CartModel)
   @UseGuards(GqlAuthGuard)
   async updateCartItem(
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { id: string; role: string; country?: string | null },
     @Args('input') input: UpdateCartItemInput,
   ) {
-    return this.cartsService.updateItem(user.id, input.cartItemId, input.quantity);
+    return this.cartsService.updateItem(user, input.cartItemId, input.quantity);
   }
 
   @Mutation(() => CartModel)
   @UseGuards(GqlAuthGuard)
   async clearCart(@CurrentUser() user: { id: string }) {
     return this.cartsService.clearCart(user.id);
+  }
+
+  @Query(() => [CartModel])
+  @UseGuards(GqlAuthGuard)
+  async sharedCarts(@CurrentUser() user: { id: string; role: string; country?: string | null }) {
+    return this.cartsService.getSharedCarts(user.id, user.role, user.country);
   }
 }

@@ -17,3 +17,14 @@ export type MyCartData = {
     items: CartItemData[];
   };
 };
+
+export type SharedCartsData = {
+  sharedCarts: Array<{
+    id: string;
+    userId: string;
+    userName?: string;
+    total: number;
+    country: Country | null;
+    items: CartItemData[];
+  }>;
+};
